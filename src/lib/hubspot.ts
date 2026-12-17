@@ -73,7 +73,7 @@ type Found = { id: string; properties: Record<string, string | null> }
  * is already "+<digits>" (src/lib/phone.ts), the same form the WhatsApp bot
  * writes, so the two never make two contacts for one person.
  */
-async function upsertContact(app: HubSpotApplication): Promise<string> {
+async function upsertContact(app: Pick<HubSpotApplication, 'name' | 'email' | 'whatsapp' | 'country'>): Promise<string> {
   const properties: Record<string, string> = {
     ...splitName(app.name),
     phone: app.whatsapp,
@@ -255,4 +255,28 @@ export async function attachToDeal(
     },
     associations: [assoc(dealId, ASSOC.noteToDeal)],
   })
+}
+
+export async function syncPaidCourse(order: import('../payload-types').CourseOrder) {
+  if (!order.paid || !hubspotConfig.configured) throw new Error('Course sync unavailable')
+  const existing = await existingDeal(order.reference)
+  if (existing) return existing
+  const contact = await upsertContact({ ...order, email: null })
+  const deal = await call<Created>('POST', '/crm/v3/objects/deals', {
+    properties: {
+      dealname: `${order.reference} · International Trade · ${order.plan}`,
+      description: [
+        'Payment confirmed manually / 已确认付款',
+        `${order.amount} CNY`,
+        order.country,
+        order.nationality,
+        order.activity,
+      ].filter(Boolean).join('\n'),
+      pipeline: hubspotConfig.pipelineId,
+      dealstage: hubspotConfig.newStageId,
+      ...owner(),
+    },
+    associations: [assoc(contact, ASSOC.dealToContact)],
+  })
+  return deal.id
 }

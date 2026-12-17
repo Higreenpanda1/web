@@ -1,12 +1,5 @@
-import { DIAL_COUNTRIES } from './dial-codes.ts'
+import { DIAL_COUNTRIES, dialCountry } from './dial-codes.ts'
 import { whatsappNumber } from './phone.ts'
-
-/**
- * The course page's join form (/academy): a name, a WhatsApp number, which
- * side of the table they sit on, and a plan. It arrives as an enquiry like any
- * other, so the team sees it in the same list and the same email; this turns
- * the four fields into one.
- */
 
 export const ACADEMY_SEATS = {
   imp: { ar: 'أستورد من الصين', en: 'I import from China' },
@@ -23,6 +16,12 @@ export type AcademyJoin = {
   name: string
   whatsapp: string
   country: string
+  nationality?: string
+  activity: string
+  plan: string
+  amount: number
+  prefix: string
+  planLabel: string
   message: string
 }
 
@@ -33,11 +32,7 @@ function text(data: Field, name: string): string {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-/**
- * The country a full international number belongs to, by its longest
- * matching calling code. The form has no country box; the enquiry needs one,
- * and the number already says it.
- */
+/** Legacy forms supplied only the phone number. */
 export function countryOfNumber(e164: string, locale: 'ar' | 'en'): string | null {
   const digits = e164.replace(/^\+/, '')
   let best: (typeof DIAL_COUNTRIES)[number] | null = null
@@ -55,12 +50,22 @@ export function academyJoin(data: Field, locale: 'ar' | 'en' | 'zh'): AcademyJoi
   const whatsapp = whatsappNumber(null, text(data, 'p'))
   if (name.length < 2 || name.length > 120 || !whatsapp) return null
 
-  const seat = ACADEMY_SEATS[text(data, 's') as keyof typeof ACADEMY_SEATS] ?? ACADEMY_SEATS.imp
-  const plan = ACADEMY_PLANS[text(data, 't') as keyof typeof ACADEMY_PLANS] ?? ACADEMY_PLANS.master
+  const residence = dialCountry(text(data, 'residence'))
+  const nationality = dialCountry(text(data, 'nationality'))
+  if (data.get('residence') != null && !residence) return null
+  if (text(data, 'nationality') && !nationality) return null
+
+  const seatKey = text(data, 's')
+  const seat = seatKey === 'exp' || seatKey === 'both' ? ACADEMY_SEATS[seatKey] : ACADEMY_SEATS.imp
+  const premium = text(data, 't') === 'premium'
+  const plan = premium ? ACADEMY_PLANS.premium : ACADEMY_PLANS.master
+  const planLabel = locale === 'zh' ? plan.en.replace('RMB', '元') : plan[locale]
 
   // Written in Arabic whichever page it came from: the team reads Arabic.
   const message = [
     'طلب انضمام لكورس «التجارة الدولية من الألف إلى الياء»',
+    ...(nationality ? [`الجنسية: ${nationality.ar}`] : []),
+    'الدفع: بانتظار التأكيد',
     `المكان على الطاولة: ${seat.ar}`,
     `الاشتراك: ${plan.ar}`,
     `من الصفحة: ${{ ar: 'العربية', en: 'الإنجليزية', zh: 'الصينية' }[locale]}`,
@@ -69,7 +74,13 @@ export function academyJoin(data: Field, locale: 'ar' | 'en' | 'zh'): AcademyJoi
   return {
     name,
     whatsapp,
-    country: countryOfNumber(whatsapp, 'ar') ?? 'غير معروف',
+    nationality: nationality?.ar,
+    activity: seat.ar,
+    plan: premium ? 'Premium' : 'Master',
+    amount: premium ? 2900 : 1500,
+    prefix: `HGP-${residence?.code ?? 'XX'}-${premium ? 'P' : 'M'}`,
+    planLabel,
+    country: residence?.ar ?? countryOfNumber(whatsapp, 'ar') ?? 'غير معروف',
     message,
   }
 }

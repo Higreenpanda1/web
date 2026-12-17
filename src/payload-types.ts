@@ -77,6 +77,7 @@ export interface Config {
     'field-moments': FieldMoment;
     'team-members': TeamMember;
     media: Media;
+    'course-orders': CourseOrder;
     enquiries: Enquiry;
     applications: Application;
     redirects: Redirect;
@@ -100,6 +101,7 @@ export interface Config {
     'field-moments': FieldMomentsSelect<false> | FieldMomentsSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'course-orders': { [K in keyof CourseOrder]?: boolean };
     enquiries: EnquiriesSelect<false> | EnquiriesSelect<true>;
     applications: ApplicationsSelect<false> | ApplicationsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
@@ -2267,4 +2269,21 @@ export interface Auth {
 
 declare module 'payload' {
   export interface GeneratedTypes extends Config {}
+}
+export interface CourseOrder {
+  id: number;
+  reference: string;
+  name: string;
+  whatsapp: string;
+  country: string;
+  nationality?: string | null;
+  activity: string;
+  plan: string;
+  amount: number;
+  paid?: boolean | null;
+  activated?: boolean | null;
+  dealId?: string | null;
+  syncStatus?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

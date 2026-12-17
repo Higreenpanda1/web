@@ -43,3 +43,15 @@ test('the country is read from the longest matching calling code', () => {
   assert.equal(countryOfNumber('+18765551234', 'en'), 'Jamaica')
   assert.equal(countryOfNumber('+8613800138000', 'ar'), 'الصين')
 })
+
+test('residence determines the prefix independently of citizenship and WhatsApp', () => {
+  const fields = { n: 'Ali', p: '+8613800138000', residence: 'SA', nationality: 'YE' }
+  const premium = academyJoin(form({ ...fields, t: 'premium' }), 'ar')
+  assert.equal(premium?.prefix, 'HGP-SA-P')
+  assert.equal(premium?.nationality, 'اليمن')
+  assert.equal(premium?.amount, 2900)
+  const master = academyJoin(form({ ...fields, nationality: '', t: 'master' }), 'zh')
+  assert.equal(master?.prefix, 'HGP-SA-M')
+  assert.equal(master?.amount, 1500)
+  assert.equal(academyJoin(form({ ...fields, residence: 'bad' }), 'en'), null)
+})

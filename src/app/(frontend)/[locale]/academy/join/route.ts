@@ -3,26 +3,18 @@ import { randomBytes } from 'node:crypto'
 import { headers } from 'next/headers'
 
 import { academyJoin } from '@/lib/academy-join'
-import { sendEnquiryNotification } from '@/lib/email'
+import { sendApplicationNotification } from '@/lib/email'
 import { checkFormGuard } from '@/lib/form-guard'
 import { getPayloadClient } from '@/lib/payload'
 import { consume, networkPrefix } from '@/lib/rate-limit'
 
-/**
- * POST /academy/join — the course page's join form.
- *
- * The page is plain HTML served by a route handler, so it cannot call the
- * site's enquiry server action; this is the same path in route form. Same bot
- * checks, same rate limit, same Enquiries collection and email, so a join
- * request reaches the team exactly where every other lead does. Stored first,
- * emailed second: an email failure never loses the lead.
- */
+
 export const dynamic = 'force-dynamic'
 
 const RATE_LIMIT = 5
 const RATE_WINDOW_MS = 10 * 60 * 1000
 
-type Result = { ok: true; reference: string } | { ok: false; error: 'invalid' | 'retry' }
+type Result = { ok: true; reference: string; plan?: string } | { ok: false; error: 'invalid' | 'retry' }
 
 function reply(result: Result, status = 200) {
   return Response.json(result, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -65,40 +57,41 @@ export async function POST(request: Request, { params }: { params: Promise<{ loc
   const join = academyJoin(data, locale)
   if (!join) return reply({ ok: false, error: 'invalid' })
 
-  const payload = await getPayloadClient()
-  const ref = reference()
   try {
-    const enquiry = await payload.create({
-      collection: 'enquiries',
+    const payload = await getPayloadClient()
+    const result = await payload.db.pool.query(
+      "SELECT nextval('public.academy_booking_number') AS number",
+    )
+    const ref = `${join.prefix}-${String(result.rows[0].number).padStart(4, '0')}`
+    await payload.create({
+      collection: 'course-orders',
       data: {
         reference: ref,
-        status: 'new',
         name: join.name,
-        country: join.country,
         whatsapp: join.whatsapp,
-        serviceOther: 'Academy course',
-        message: join.message,
-        meta: {
-          locale,
-          sourcePath: { ar: '/academy', en: '/en/academy', zh: '/academy?lang=zh' }[locale],
-          referrer: headerList.get('referer')?.slice(0, 500) ?? undefined,
-          userAgent: headerList.get('user-agent')?.slice(0, 500) ?? undefined,
-          ipPrefix: prefix,
-          submittedAt: new Date().toISOString(),
-        },
+        country: join.country,
+        nationality: join.nationality,
+        activity: join.activity,
+        plan: join.plan,
+        amount: join.amount,
+        paid: false,
+        activated: false,
       },
     })
-
-    if (await sendEnquiryNotification(enquiry, 'كورس التجارة الدولية / Academy course')) {
-      await payload
-        .update({
-          collection: 'enquiries',
-          id: enquiry.id,
-          data: { notifiedAt: new Date().toISOString() },
-        })
-        .catch((error) => console.error(`[academy ${ref}] could not record notifiedAt`, error))
-    }
-    return reply({ ok: true, reference: ref })
+    await sendApplicationNotification({
+      reference: ref,
+      typeLabel: 'كورس التجارة الدولية',
+      name: join.name,
+      whatsapp: join.whatsapp,
+      country: join.country,
+      email: null,
+      serviceTitle: null,
+      headline: join.planLabel,
+      locale,
+      sourcePath: new URL(request.url).pathname,
+      rows: [{ label: 'تفاصيل الحجز', value: join.message }],
+    }).catch(() => console.error('[academy] notification failed', ref))
+    return reply({ ok: true, reference: ref, plan: join.planLabel })
   } catch (error) {
     console.error('[academy] could not store join request', error)
     return reply({ ok: false, error: 'retry' }, 500)

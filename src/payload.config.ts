@@ -11,6 +11,7 @@ import { Announcements } from '@/collections/Announcements'
 import { Applications } from '@/collections/Applications'
 import { Categories } from '@/collections/Categories'
 import { Customers } from '@/collections/Customers'
+import { CourseOrders } from '@/collections/CourseOrders'
 import { Enquiries } from '@/collections/Enquiries'
 import { FieldMoments } from '@/collections/FieldMoments'
 import { Media } from '@/collections/Media'
@@ -106,6 +107,7 @@ export default buildConfig({
     TeamMembers,
     Media,
     Enquiries,
+    CourseOrders,
     Applications,
     Redirects,
     Announcements,
