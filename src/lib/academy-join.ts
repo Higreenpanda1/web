@@ -47,7 +47,10 @@ export function countryOfNumber(e164: string, locale: 'ar' | 'en'): string | nul
 /** The enquiry for one join request, or null when the name or number is unusable. */
 export function academyJoin(data: Field, locale: 'ar' | 'en' | 'zh'): AcademyJoin | null {
   const name = text(data, 'n')
-  const whatsapp = whatsappNumber(null, text(data, 'p'))
+  const phoneCountry = dialCountry(text(data, 'pCode'))
+  if (data.get('pCode') != null && !phoneCountry) return null
+  const whatsapp = whatsappNumber(phoneCountry?.code, text(data, 'p'))
+  if (phoneCountry && !whatsapp?.startsWith('+' + phoneCountry.dial)) return null
   if (name.length < 2 || name.length > 120 || !whatsapp) return null
 
   const residence = dialCountry(text(data, 'residence'))
@@ -66,7 +69,7 @@ export function academyJoin(data: Field, locale: 'ar' | 'en' | 'zh'): AcademyJoi
     'طلب انضمام لكورس «التجارة الدولية من الألف إلى الياء»',
     ...(nationality ? [`الجنسية: ${nationality.ar}`] : []),
     'الدفع: بانتظار التأكيد',
-    `المكان على الطاولة: ${seat.ar}`,
+    `طبيعة النشاط: ${seat.ar}`,
     `الاشتراك: ${plan.ar}`,
     `من الصفحة: ${{ ar: 'العربية', en: 'الإنجليزية', zh: 'الصينية' }[locale]}`,
   ].join('\n')
