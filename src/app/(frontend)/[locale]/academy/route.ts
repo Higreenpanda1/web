@@ -207,7 +207,23 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
         return false
       }`)
   }
+  const filmTitle = {
+    ar: 'شاهد إعلان الكورس',
+    en: 'Watch the course trailer in Arabic',
+    zh: '观看课程预告片（阿拉伯语）',
+  }[lang]
+  const film = `<section aria-labelledby="course-film-title" style="padding:clamp(34px,6vw,78px) 5%;background:var(--bg2)">
+    <div style="max-width:960px;margin:auto">
+      <h2 id="course-film-title" style="font:600 clamp(22px,3vw,34px) var(--fh);color:var(--iv);margin-bottom:20px;text-align:center">${filmTitle}</h2>
+      <video controls playsinline preload="none" width="1280" height="720" aria-label="${filmTitle}"
+        style="display:block;width:100%;height:auto;aspect-ratio:16/9;background:#03180f;border:1px solid var(--hair);border-radius:12px"
+        poster="/offers/academy/main04.jpg" src="/offers/academy/main04.mp4">
+        <a href="/offers/academy/main04.mp4">${filmTitle}</a>
+      </video>
+    </div>
+  </section>`
   const body = page
+    .replace('<!-- LOSSES -->', film)
     .replace('<script>', `<script nonce="${attr(nonce)}">`)
     .replace('%%FORM_TOKEN%%', issueFormToken())
 
