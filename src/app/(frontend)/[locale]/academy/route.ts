@@ -129,7 +129,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
       .replaceAll('· 1,555 ', '· 2,900 ')
     if (prices.upcoming) {
       const announcement = {
-        ar: 'يبدأ عرض الإطلاق في ٢٩ ديسمبر ٢٠٢٦ بتوقيت الصين. ماستر ٦٩٩ يوان وبريميوم ١٬٥٥٥ يوان.',
+        ar: 'يبدأ عرض الإطلاق في 29 ديسمبر 2026 بتوقيت الصين. ماستر 699 يوان وبريميوم 1,555 يوان.',
         en: 'Launch offer starts 29 December 2026 (China time). Master 699 RMB, Premium 1,555 RMB.',
         zh: '北京时间 2026 年 12 月 29 日起，Master 699 元，Premium 1,555 元。',
       }
