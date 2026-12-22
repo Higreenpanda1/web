@@ -218,8 +218,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
       <div style="position:relative">
       <video id="course-film" controls playsinline preload="none" width="1280" height="720" aria-label="${filmTitle}"
         style="display:block;width:100%;height:auto;aspect-ratio:16/9;background:#03180f;border:1px solid var(--hair);border-radius:12px"
-        poster="/offers/academy/main04.jpg" src="/offers/academy/main04.mp4">
-        <a href="/offers/academy/main04.mp4">${filmTitle}</a>
+        poster="/offers/academy/main04.jpg" src="/offers/academy/main04-lite.mp4">
+        <a href="/offers/academy/main04-lite.mp4">${filmTitle}</a>
       </video>
       <button type="button" id="film-sound" class="btn btn-gold" style="display:none;position:absolute;top:5%;right:4%;padding:9px 15px">${{ar:'تفعيل الصوت',en:'Enable sound',zh:'开启声音'}[lang]}</button>
       <a id="film-book" class="btn btn-gold" href="#join" style="display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">${{ar:'احجز مقعدك',en:'Book your seat',zh:'预订席位'}[lang]}</a>
@@ -231,6 +231,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const sound = document.getElementById('film-sound');
   const book = document.getElementById('film-book');
   if (!video || !('IntersectionObserver' in window)) return;
+  const warmup = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    warmup.disconnect();
+    if (video.paused && !video.currentTime) video.preload = 'auto';
+  }, { rootMargin: '320px 0px' });
+  warmup.observe(video);
   let visible = false;
   let resume = true;
   function showSound(show) { sound.style.display = show ? 'inline-flex' : 'none'; }
