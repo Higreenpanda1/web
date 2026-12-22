@@ -6,7 +6,7 @@ import type { Locale } from '@/i18n/routing'
 
 import './academy.css'
 
-const PRICES = { master: '699', premium: '1,555' } as const
+import { coursePrices } from '@/lib/course-prices'
 
 /**
  * The course, announced on the homepage right under the hero, as a piece of
@@ -16,6 +16,7 @@ const PRICES = { master: '699', premium: '1,555' } as const
  * lives on /academy.
  */
 export async function CourseSection({ locale }: { locale: Locale }) {
+  const prices = coursePrices()
   const t = await getTranslations({ locale, namespace: 'academy' })
   const facts = [
     { value: '6', label: t('stages') },
@@ -56,14 +57,14 @@ export async function CourseSection({ locale }: { locale: Locale }) {
                   <li>
                     <span className="ac-plan">{t('master')}</span>
                     <span className="ac-price">
-                      <span className="ac-num">{PRICES.master}</span>
+                      <span className="ac-num">{prices.master.toLocaleString('en-US')}</span>
                       <small>{t('currency')}</small>
                     </span>
                   </li>
                   <li>
                     <span className="ac-plan">{t('premium')}</span>
                     <span className="ac-price">
-                      <span className="ac-num">{PRICES.premium}</span>
+                      <span className="ac-num">{prices.premium.toLocaleString('en-US')}</span>
                       <small>{t('currency')}</small>
                     </span>
                     <span className="ac-note">{t('premiumNote')}</span>

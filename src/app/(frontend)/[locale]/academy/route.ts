@@ -1,3 +1,4 @@
+import { coursePrices, start, end } from '@/lib/course-prices'
 import { headers } from 'next/headers'
 
 import { ACADEMY_PAGE_AR, ACADEMY_PAGE_EN, ACADEMY_PAGE_ZH } from '@/academy/academy-page'
@@ -117,7 +118,37 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const canonical = lang === 'zh' ? zhUrl : absoluteUrl(lang, '/academy')
   const image = fallbackOgImage(lang === 'ar' ? 'ar' : 'en')
 
-  const body = PAGES[lang]
+  const prices = coursePrices()
+  let page = PAGES[lang]
+  if (!prices.active) {
+    page = page
+      .replace(/<div class="was">.*?<\/div>/g, '')
+      .replaceAll('data-to="699">699', 'data-to="1500">1,500')
+      .replaceAll('data-to="1555">1,555', 'data-to="2900">2,900')
+      .replaceAll('· 699 ', '· 1,500 ')
+      .replaceAll('· 1,555 ', '· 2,900 ')
+    if (prices.upcoming) {
+      const announcement = {
+        ar: 'يبدأ عرض الإطلاق في ٢٩ ديسمبر ٢٠٢٦ بتوقيت الصين. ماستر ٦٩٩ يوان وبريميوم ١٬٥٥٥ يوان.',
+        en: 'Launch offer starts 29 December 2026 (China time). Master 699 RMB, Premium 1,555 RMB.',
+        zh: '北京时间 2026 年 12 月 29 日起，Master 699 元，Premium 1,555 元。',
+      }
+      page = page.replace(/<p class="cd-t">.*?<\/p>/, `<p class="cd-t">${announcement[lang]}</p>`)
+        .replace(/<p class="cd-after">.*?<\/p>/, '')
+        .replace(`data-start="${start}" data-end="${end}"`, `data-start="2026-12-22T00:00:00+08:00" data-end="${start}"`)
+    } else {
+      page = page.replace(/<p class="cd-t">.*?<\/p>/, '')
+    }
+  }
+  if (prices.active || prices.upcoming) {
+    const boundary = prices.upcoming ? start : end
+    page = page.replace('function tickCd(){', `function tickCd(){
+      if (${Date.now()} + performance.now() >= Date.parse('${boundary}') && !document.getElementById('jf').classList.contains('sent')) {
+        location.reload()
+        return false
+      }`)
+  }
+  const body = page
     .replace('<script>', `<script nonce="${attr(nonce)}">`)
     .replace('%%FORM_TOKEN%%', issueFormToken())
 

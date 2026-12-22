@@ -1,3 +1,4 @@
+import { coursePrices } from './course-prices.ts'
 import { DIAL_COUNTRIES, dialCountry } from './dial-codes.ts'
 import { whatsappNumber } from './phone.ts'
 
@@ -7,10 +8,7 @@ export const ACADEMY_SEATS = {
   both: { ar: 'الاثنان', en: 'Both' },
 } as const
 
-export const ACADEMY_PLANS = {
-  master: { ar: 'ماستر · 699 يوان', en: 'Master · 699 RMB' },
-  premium: { ar: 'بريميوم · 1,555 يوان', en: 'Premium · 1,555 RMB' },
-} as const
+
 
 export type AcademyJoin = {
   name: string
@@ -45,7 +43,7 @@ export function countryOfNumber(e164: string, locale: 'ar' | 'en'): string | nul
 }
 
 /** The enquiry for one join request, or null when the name or number is unusable. */
-export function academyJoin(data: Field, locale: 'ar' | 'en' | 'zh'): AcademyJoin | null {
+export function academyJoin(data: Field, locale: 'ar' | 'en' | 'zh', now = Date.now()): AcademyJoin | null {
   const name = text(data, 'n')
   const phoneCountry = dialCountry(text(data, 'pCode'))
   if (data.get('pCode') != null && !phoneCountry) return null
@@ -61,7 +59,13 @@ export function academyJoin(data: Field, locale: 'ar' | 'en' | 'zh'): AcademyJoi
   const seatKey = text(data, 's')
   const seat = seatKey === 'exp' || seatKey === 'both' ? ACADEMY_SEATS[seatKey] : ACADEMY_SEATS.imp
   const premium = text(data, 't') === 'premium'
-  const plan = premium ? ACADEMY_PLANS.premium : ACADEMY_PLANS.master
+  const prices = coursePrices(now)
+  const amount = premium ? prices.premium : prices.master
+  const label = amount.toLocaleString('en-US')
+  const plan = {
+    ar: `${premium ? 'بريميوم' : 'ماستر'} · ${label} يوان`,
+    en: `${premium ? 'Premium' : 'Master'} · ${label} RMB`,
+  }
   const planLabel = locale === 'zh' ? plan.en.replace('RMB', '元') : plan[locale]
 
   // Written in Arabic whichever page it came from: the team reads Arabic.
@@ -80,7 +84,7 @@ export function academyJoin(data: Field, locale: 'ar' | 'en' | 'zh'): AcademyJoi
     nationality: nationality?.ar,
     activity: seat.ar,
     plan: premium ? 'Premium' : 'Master',
-    amount: premium ? 1555 : 699,
+    amount,
     prefix: `HGP-${residence?.code ?? 'XX'}-${premium ? 'P' : 'M'}`,
     planLabel,
     country: residence?.ar ?? countryOfNumber(whatsapp, 'ar') ?? 'غير معروف',

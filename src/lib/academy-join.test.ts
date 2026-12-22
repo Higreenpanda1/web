@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { academyJoin, countryOfNumber } from './academy-join.ts'
+import { academyJoin as book, countryOfNumber } from './academy-join.ts'
+
+const academyJoin = (data: Parameters<typeof book>[0], locale: Parameters<typeof book>[1]) =>
+  book(data, locale, Date.parse('2027-01-01T00:00:00Z'))
 
 const form = (fields: Record<string, string>) => ({ get: (name: string) => fields[name] ?? null })
 
@@ -54,4 +57,18 @@ test('residence determines the prefix independently of citizenship and WhatsApp'
   assert.equal(master?.prefix, 'HGP-SA-M')
   assert.equal(master?.amount, 699)
   assert.equal(academyJoin(form({ ...fields, residence: 'bad' }), 'en'), null)
+})
+
+test('China-time launch boundaries apply to both booking amounts', () => {
+  for (const [time, master, premium] of [
+    ['2026-12-28T15:59:59Z', 1500, 2900],
+    ['2026-12-28T16:00:00Z', 699, 1555],
+    ['2027-02-01T15:59:59Z', 699, 1555],
+    ['2027-02-01T16:00:00Z', 1500, 2900],
+  ] as const) {
+    for (const t of ['master', 'premium']) {
+      const order = book(form({ n: 'Ali', p: '+966501234567', t }), 'ar', Date.parse(time))
+      assert.equal(order?.amount, t === 'master' ? master : premium)
+    }
+  }
 })
