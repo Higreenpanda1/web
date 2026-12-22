@@ -6,7 +6,7 @@ import type { Locale } from '@/i18n/routing'
 
 import './academy.css'
 
-const PRICES = { master: '1,500', premium: '2,900' } as const
+const PRICES = { master: '699', premium: '1,555' } as const
 
 /**
  * The course, announced on the homepage right under the hero, as a piece of

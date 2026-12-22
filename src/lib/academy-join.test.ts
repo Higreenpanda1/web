@@ -16,14 +16,14 @@ test('a join request becomes one enquiry with the seat and plan in its message',
     country: 'السعودية',
   })
   assert.match(join!.message, /أصدّر من الصين/)
-  assert.match(join!.message, /بريميوم · 2,900 يوان/)
+  assert.match(join!.message, /بريميوم · 1,555 يوان/)
   assert.match(join!.message, /الإنجليزية/)
 })
 
 test('unknown seat or plan values fall back to the defaults the form starts on', () => {
   const join = academyJoin(form({ n: 'Ali', p: '+971501234567', s: 'x', t: 'y' }), 'ar')
   assert.match(join!.message, /أستورد من الصين/)
-  assert.match(join!.message, /ماستر · 1,500 يوان/)
+  assert.match(join!.message, /ماستر · 699 يوان/)
 })
 
 test('a request from the Chinese page says so', () => {
@@ -49,9 +49,9 @@ test('residence determines the prefix independently of citizenship and WhatsApp'
   const premium = academyJoin(form({ ...fields, t: 'premium' }), 'ar')
   assert.equal(premium?.prefix, 'HGP-SA-P')
   assert.equal(premium?.nationality, 'اليمن')
-  assert.equal(premium?.amount, 2900)
+  assert.equal(premium?.amount, 1555)
   const master = academyJoin(form({ ...fields, nationality: '', t: 'master' }), 'zh')
   assert.equal(master?.prefix, 'HGP-SA-M')
-  assert.equal(master?.amount, 1500)
+  assert.equal(master?.amount, 699)
   assert.equal(academyJoin(form({ ...fields, residence: 'bad' }), 'en'), null)
 })

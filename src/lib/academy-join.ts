@@ -8,8 +8,8 @@ export const ACADEMY_SEATS = {
 } as const
 
 export const ACADEMY_PLANS = {
-  master: { ar: 'ماستر · 1,500 يوان', en: 'Master · 1,500 RMB' },
-  premium: { ar: 'بريميوم · 2,900 يوان', en: 'Premium · 2,900 RMB' },
+  master: { ar: 'ماستر · 699 يوان', en: 'Master · 699 RMB' },
+  premium: { ar: 'بريميوم · 1,555 يوان', en: 'Premium · 1,555 RMB' },
 } as const
 
 export type AcademyJoin = {
@@ -80,7 +80,7 @@ export function academyJoin(data: Field, locale: 'ar' | 'en' | 'zh'): AcademyJoi
     nationality: nationality?.ar,
     activity: seat.ar,
     plan: premium ? 'Premium' : 'Master',
-    amount: premium ? 2900 : 1500,
+    amount: premium ? 1555 : 699,
     prefix: `HGP-${residence?.code ?? 'XX'}-${premium ? 'P' : 'M'}`,
     planLabel,
     country: residence?.ar ?? countryOfNumber(whatsapp, 'ar') ?? 'غير معروف',
