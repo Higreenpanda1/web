@@ -42,7 +42,7 @@ export function buildCsp(nonce: string, isProduction: boolean): string {
     'img-src': ["'self'", 'data:', 'blob:'],
     'font-src': ["'self'"],
     'connect-src': ["'self'"],
-    'media-src': ["'self'"],
+    'media-src': ["'self'", 'blob:'],
     'worker-src': ["'self'", 'blob:'],
     'manifest-src': ["'self'"],
     // No third-party embeds anywhere. A YouTube embed would need youtube.com

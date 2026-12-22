@@ -218,7 +218,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
       <div style="position:relative">
       <video id="course-film" controls playsinline preload="none" width="1280" height="720" aria-label="${filmTitle}"
         style="display:block;width:100%;height:auto;aspect-ratio:16/9;background:#03180f;border:1px solid var(--hair);border-radius:12px"
-        poster="/offers/academy/main04.jpg" src="/offers/academy/main04-lite.mp4">
+        poster="/offers/academy/main04.jpg">
         <a href="/offers/academy/main04-lite.mp4">${filmTitle}</a>
       </video>
       <button type="button" id="film-sound" class="btn btn-gold" style="display:none;position:absolute;top:5%;right:4%;padding:9px 15px">${{ar:'تفعيل الصوت',en:'Enable sound',zh:'开启声音'}[lang]}</button>
@@ -230,18 +230,52 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const video = document.getElementById('course-film');
   const sound = document.getElementById('film-sound');
   const book = document.getElementById('film-book');
-  if (!video || !('IntersectionObserver' in window)) return;
+  if (!video) return;
+  if (!('IntersectionObserver' in window)) { video.src = '/offers/academy/main04-lite.mp4'; return; }
+  const playlist = '/offers/academy/trade-v2.m3u8';
+  let prepared = false;
+  function fallback() {
+    const position = video.currentTime;
+    video.src = '/offers/academy/main04-lite.mp4';
+    if (position) video.currentTime = position;
+    video.preload = 'auto';
+    update();
+  }
+  function prepare() {
+    if (prepared) return;
+    prepared = true;
+    if (!window.MediaSource && video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.preload = 'auto';
+      video.addEventListener('error', fallback, { once: true });
+      video.src = playlist;
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = '/offers/academy/hls.light.min.js';
+    script.onerror = fallback;
+    script.onload = () => {
+      if (!window.Hls || !Hls.isSupported()) return fallback();
+      const player = new Hls({startLevel:0, maxBufferLength:18, maxMaxBufferLength:30, enableWorker:false});
+      player.on(Hls.Events.ERROR, (_, data) => {
+        if (data.fatal) { player.destroy(); fallback(); }
+      });
+      player.on(Hls.Events.MANIFEST_PARSED, update);
+      player.loadSource(playlist);
+      player.attachMedia(video);
+    };
+    document.head.appendChild(script);
+  }
   const warmup = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     warmup.disconnect();
-    if (video.paused && !video.currentTime) video.preload = 'auto';
-  }, { rootMargin: '320px 0px' });
+    prepare();
+  }, { rootMargin: '1100px 0px' });
   warmup.observe(video);
   let visible = false;
   let resume = true;
   function showSound(show) { sound.style.display = show ? 'inline-flex' : 'none'; }
   async function play() {
-    if (!visible || document.hidden || video.ended || !resume) return;
+    if (!video.src || !visible || document.hidden || video.ended || !resume) return;
     try { await video.play(); }
     catch (error) {
       if (error.name !== 'NotAllowedError' || !visible || document.hidden) return;
@@ -268,9 +302,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   video.onpause = () => { if (visible && !document.hidden && !video.ended) resume = false; };
   video.onended = () => { showSound(false); book.style.display = 'inline-flex'; };
   new IntersectionObserver(([entry]) => {
-    visible = entry.intersectionRatio >= 0.5;
+    visible = entry.intersectionRatio >= (visible ? 0.12 : 0.5);
+    if (visible) prepare();
     update();
-  }, { threshold: [0, 0.5] }).observe(video);
+  }, { threshold: [0, 0.12, 0.5] }).observe(video);
   document.addEventListener('visibilitychange', update);
 })();
 </script>`
