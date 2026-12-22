@@ -215,13 +215,59 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const film = `<section aria-labelledby="course-film-title" style="padding:clamp(34px,6vw,78px) 5%;background:var(--bg2)">
     <div style="max-width:960px;margin:auto">
       <h2 id="course-film-title" style="font:600 clamp(22px,3vw,34px) var(--fh);color:var(--iv);margin-bottom:20px;text-align:center">${filmTitle}</h2>
-      <video controls playsinline preload="none" width="1280" height="720" aria-label="${filmTitle}"
+      <div style="position:relative">
+      <video id="course-film" controls playsinline preload="none" width="1280" height="720" aria-label="${filmTitle}"
         style="display:block;width:100%;height:auto;aspect-ratio:16/9;background:#03180f;border:1px solid var(--hair);border-radius:12px"
         poster="/offers/academy/main04.jpg" src="/offers/academy/main04.mp4">
         <a href="/offers/academy/main04.mp4">${filmTitle}</a>
       </video>
+      <button type="button" id="film-sound" class="btn btn-gold" style="display:none;position:absolute;top:5%;right:4%;padding:9px 15px">${{ar:'تفعيل الصوت',en:'Enable sound',zh:'开启声音'}[lang]}</button>
+      <a id="film-book" class="btn btn-gold" href="#join" style="display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)">${{ar:'احجز مقعدك',en:'Book your seat',zh:'预订席位'}[lang]}</a>
+      </div>
     </div>
-  </section>`
+  </section><script nonce="${attr(nonce)}">
+(() => {
+  const video = document.getElementById('course-film');
+  const sound = document.getElementById('film-sound');
+  const book = document.getElementById('film-book');
+  if (!video || !('IntersectionObserver' in window)) return;
+  let visible = false;
+  let resume = true;
+  function showSound(show) { sound.style.display = show ? 'inline-flex' : 'none'; }
+  async function play() {
+    if (!visible || document.hidden || video.ended || !resume) return;
+    try { await video.play(); }
+    catch (error) {
+      if (error.name !== 'NotAllowedError' || !visible || document.hidden) return;
+      video.muted = true;
+      showSound(true);
+      try { await video.play(); } catch { showSound(true); }
+    }
+  }
+  function update() {
+    if (visible && !document.hidden) play();
+    else video.pause();
+  }
+  sound.onclick = () => {
+    video.muted = false;
+    if (!video.volume) video.volume = 1;
+    video.play().catch(() => showSound(true));
+  };
+  video.onvolumechange = () => showSound(video.muted && !video.ended);
+  video.onplaying = () => {
+    resume = true;
+    book.style.display = 'none';
+    showSound(video.muted);
+  };
+  video.onpause = () => { if (visible && !document.hidden && !video.ended) resume = false; };
+  video.onended = () => { showSound(false); book.style.display = 'inline-flex'; };
+  new IntersectionObserver(([entry]) => {
+    visible = entry.intersectionRatio >= 0.5;
+    update();
+  }, { threshold: [0, 0.5] }).observe(video);
+  document.addEventListener('visibilitychange', update);
+})();
+</script>`
   const body = page
     .replace('<!-- LOSSES -->', film)
     .replace('<script>', `<script nonce="${attr(nonce)}">`)
