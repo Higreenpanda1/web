@@ -98,6 +98,49 @@ const META = {
   },
 } as const
 
+const offerStyles = `
+#cd {max-width:780px;padding:clamp(14px,3vw,30px);background:radial-gradient(ellipse at top,#154832,#061f16 75%);border-color:#b699535e}
+#cd .cd-t {font-size:clamp(21px,3vw,27px);line-height:1.55;margin-bottom:6px}
+.offer-date {font-size:16px;color:var(--gold2);margin:0 0 20px}
+.offer-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:24px}
+.offer-plan {--accent:#97edc7;--wash:#17503d;border:1px solid #ffffff24;border-radius:14px;padding:16px;background:linear-gradient(125deg,var(--wash),#071e18);text-align:start}
+.offer-plan:last-child {--accent:#ffda80;--wash:#59421b}
+.offer-top,.offer-amounts {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.offer-top strong {font:600 21px var(--fh)}
+.offer-top span {font-size:14px;color:var(--accent);font-weight:600}
+.offer-amounts {margin-top:15px}
+.offer-amounts s {font:500 21px Arial,sans-serif;color:#d0d7cf;text-decoration-thickness:2px}
+.offer-amounts i {color:var(--accent);font:26px Arial,sans-serif}
+.offer-amounts b {display:inline-flex;align-items:baseline;gap:6px;padding:8px 14px;border-radius:9px;background:var(--accent);color:#08251b;font:700 clamp(30px,4vw,38px)/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.offer-amounts small {font:600 14px var(--fb)}
+@media(max-width:720px){.offer-grid{grid-template-columns:1fr;gap:10px}.offer-plan{padding:13px}.offer-amounts{margin-top:9px}.offer-amounts b{padding:8px 10px}}
+@media(prefers-reduced-motion:no-preference){
+  .offer-amounts i {animation:offerSlide 3.5s ease-in-out infinite}
+  .offer-amounts b {animation:offerGlow 3.5s ease-in-out infinite}
+  [dir=rtl] .offer-amounts {--shift:-5px}
+  @keyframes offerSlide {0%,55%,100%{transform:translateX(0)}30%{transform:translateX(var(--shift,5px))}}
+  @keyframes offerGlow {0%,60%,100%{box-shadow:none}38%{box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)}}
+}
+`
+
+function offerBanner(lang: keyof typeof PAGES, upcoming: boolean) {
+  const [heading, date, master, premium, currency, save] = {
+    ar: [upcoming ? 'أسعار الإطلاق تبدأ قريبًا' : 'عرض الإطلاق متاح الآن', upcoming ? 'يبدأ في 29 ديسمبر 2026 بتوقيت الصين' : 'ينتهي مع بداية 2 فبراير 2027 بتوقيت الصين', 'ماستر', 'بريميوم', 'يوان', 'وفّر'],
+    en: [upcoming ? 'Launch prices start soon' : 'Launch offer now live', upcoming ? 'Starts 29 December 2026 (China time)' : 'Ends at 00:00 on 2 February 2027 (China time)', 'Master', 'Premium', 'RMB', 'Save'],
+    zh: [upcoming ? '首发优惠即将开启' : '首发优惠进行中', upcoming ? '北京时间 2026 年 12 月 29 日开始' : '北京时间 2027 年 2 月 2 日零时结束', '大师版', '尊享版', '元', '立省'],
+  }[lang] as [string, string, string, string, string, string]
+  function plan(title: string, normal: number, offer: number) {
+    return `<div class="offer-plan">
+      <div class="offer-top"><strong>${title}</strong><span>${save} ${(normal-offer).toLocaleString('en-US')} ${currency}</span></div>
+      <div class="offer-amounts"><s dir="ltr">${normal.toLocaleString('en-US')}</s>
+        <i aria-hidden="true">${lang === 'ar' ? '←' : '→'}</i>
+        <b dir="ltr">${offer.toLocaleString('en-US')} <small>${currency}</small></b>
+      </div></div>`
+  }
+  return `<p class="cd-t">${heading}</p><p class="offer-date">${date}</p>
+    <div class="offer-grid">${plan(master, 1500, 699)}${plan(premium, 2900, 1555)}</div>`
+}
+
 const PAGES = { ar: ACADEMY_PAGE_AR, en: ACADEMY_PAGE_EN, zh: ACADEMY_PAGE_ZH }
 
 function attr(value: string): string {
@@ -128,19 +171,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
       .replaceAll('· 699 ', '· 1,500 ')
       .replaceAll('· 1,555 ', '· 2,900 ')
     if (prices.upcoming) {
-      const announcement = {
-        ar: 'يبدأ عرض الإطلاق في 29 ديسمبر 2026 بتوقيت الصين. ماستر 699 يوان وبريميوم 1,555 يوان.',
-        en: 'Launch offer starts 29 December 2026 (China time). Master 699 RMB, Premium 1,555 RMB.',
-        zh: '北京时间 2026 年 12 月 29 日起，Master 699 元，Premium 1,555 元。',
-      }
-      page = page.replace(/<p class="cd-t">.*?<\/p>/, `<p class="cd-t">${announcement[lang]}</p>`)
-        .replace(/<p class="cd-after">.*?<\/p>/, '')
-        .replace(`data-start="${start}" data-end="${end}"`, `data-start="2026-12-22T00:00:00+08:00" data-end="${start}"`)
+      page = page.replace(`data-start="${start}" data-end="${end}"`, `data-start="2026-12-22T00:00:00+08:00" data-end="${start}"`)
     } else {
       page = page.replace(/<p class="cd-t">.*?<\/p>/, '')
     }
   }
   if (prices.active || prices.upcoming) {
+    page = page.replace('</style>', offerStyles + '</style>')
+      .replace(/<p class="cd-t">.*?<\/p>/, offerBanner(lang, prices.upcoming))
     const boundary = prices.upcoming ? start : end
     page = page.replace('function tickCd(){', `function tickCd(){
       if (${Date.now()} + performance.now() >= Date.parse('${boundary}') && !document.getElementById('jf').classList.contains('sent')) {
