@@ -109,14 +109,19 @@ const offerStyles = `
 .offer-top strong {font:600 21px var(--fh)}
 .offer-top span {font-size:14px;color:var(--accent);font-weight:600}
 .offer-amounts {margin-top:15px}
-.offer-amounts s {font:500 21px Arial,sans-serif;color:#d0d7cf;text-decoration-thickness:2px}
+.offer-amounts s {font:500 21px Arial,sans-serif;color:#d0d7cf;position:relative;text-decoration:none}
 .offer-amounts i {color:var(--accent);font:26px Arial,sans-serif}
-.offer-amounts b {display:inline-flex;align-items:baseline;gap:6px;padding:8px 14px;border-radius:9px;background:var(--accent);color:#08251b;font:700 clamp(30px,4vw,38px)/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.offer-amounts b {display:inline-flex;align-items:baseline;gap:6px;padding:8px 14px;border-radius:9px;background:#073426;color:#74ffac;border:1px solid #49c889;font:700 clamp(30px,4vw,38px)/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.offer-amounts s::after {content:"";position:absolute;inset:48% -5% auto;height:3px;background:#ff5252;border-radius:4px;transform-origin:right}
+.offer-plan.waiting s::after {transform:scaleX(0)}
+.offer-plan.waiting b {opacity:0}
+.offer-plan.play s::after {transition:transform .7s ease}
+.offer-plan.play b {transition:opacity .2s ease .75s}
 .offer-amounts small {font:600 14px var(--fb)}
 @media(max-width:720px){.offer-grid{grid-template-columns:1fr;gap:10px}.offer-plan{padding:13px}.offer-amounts{margin-top:9px}.offer-amounts b{padding:8px 10px}}
 @media(prefers-reduced-motion:no-preference){
-  .offer-amounts i {animation:offerSlide 3.5s ease-in-out infinite}
-  .offer-amounts b {animation:offerGlow 3.5s ease-in-out infinite}
+  .offer-plan.play i {animation:offerSlide 2s ease-in-out .45s}
+  .offer-plan.play b {animation:offerGlow 2s ease-in-out .8s}
   [dir=rtl] .offer-amounts {--shift:-5px}
   @keyframes offerSlide {0%,55%,100%{transform:translateX(0)}30%{transform:translateX(var(--shift,5px))}}
   @keyframes offerGlow {0%,60%,100%{box-shadow:none}38%{box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)}}
@@ -134,12 +139,26 @@ function offerBanner(lang: keyof typeof PAGES, upcoming: boolean) {
       <div class="offer-top"><strong>${title}</strong><span>${save} ${(normal-offer).toLocaleString('en-US')} ${currency}</span></div>
       <div class="offer-amounts"><s dir="ltr">${normal.toLocaleString('en-US')}</s>
         <i aria-hidden="true">${lang === 'ar' ? '←' : '→'}</i>
-        <b dir="ltr">${offer.toLocaleString('en-US')} <small>${currency}</small></b>
+        <b dir="ltr"><span data-to="${offer}">${offer.toLocaleString('en-US')}</span> <small>${currency}</small></b>
       </div></div>`
   }
   return `<p class="cd-t">${heading}</p><p class="offer-date">${date}</p>
     <div class="offer-grid">${plan(master, 1500, 699)}${plan(premium, 2900, 1555)}</div>`
 }
+
+const offerMotion = `
+  if (!rm) document.querySelectorAll('.offer-plan').forEach(function(card) {
+    card.classList.add('waiting');
+    card.querySelector('[data-to]').textContent = '0';
+    once(card, function() {
+      requestAnimationFrame(function() {
+        card.classList.add('play');
+        card.classList.remove('waiting');
+        setTimeout(function() { run(card.querySelector('[data-to]'), 1400); }, 750);
+      });
+    }, 0.45);
+  });
+`
 
 const PAGES = { ar: ACADEMY_PAGE_AR, en: ACADEMY_PAGE_EN, zh: ACADEMY_PAGE_ZH }
 
@@ -178,7 +197,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   }
   if (prices.active || prices.upcoming) {
     page = page.replace('</style>', offerStyles + '</style>')
+      .replace('/* scroll reveal', offerMotion + '/* scroll reveal')
       .replace(/<p class="cd-t">.*?<\/p>/, offerBanner(lang, prices.upcoming))
+    if (prices.active) page = page.replace('</style>', '.tier .amt .pcount{color:#74ffac}</style>')
     const boundary = prices.upcoming ? start : end
     page = page.replace('function tickCd(){', `function tickCd(){
       if (${Date.now()} + performance.now() >= Date.parse('${boundary}') && !document.getElementById('jf').classList.contains('sent')) {
