@@ -27,6 +27,7 @@ function reference(): string {
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ locale: string }> }) {
+  const submittedAt = Date.now()
   const { locale: raw } = await params
   // The Chinese page is the Arabic route with ?lang=zh, as on /offices.
   const locale =
@@ -54,7 +55,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ loc
     return reply({ ok: false, error: 'retry' }, 429)
   }
 
-  const join = academyJoin(data, locale)
+  const join = academyJoin(data, locale, submittedAt)
   if (!join) return reply({ ok: false, error: 'invalid' })
 
   try {

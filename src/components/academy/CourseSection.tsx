@@ -1,3 +1,4 @@
+import { connection } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 
 import { Link } from '@/i18n/navigation'
@@ -16,6 +17,7 @@ import { coursePrices } from '@/lib/course-prices'
  * lives on /academy.
  */
 export async function CourseSection({ locale }: { locale: Locale }) {
+  await connection()
   const prices = coursePrices()
   const t = await getTranslations({ locale, namespace: 'academy' })
   const facts = [

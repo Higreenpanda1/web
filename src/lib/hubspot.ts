@@ -258,7 +258,7 @@ export async function attachToDeal(
 }
 
 export async function syncPaidCourse(order: import('../payload-types').CourseOrder) {
-  if (!order.paid || !hubspotConfig.configured) throw new Error('Course sync unavailable')
+  if (!order.paid || !order.paidAmount || order.paidAmount <= 0 || !hubspotConfig.configured) throw new Error('Course sync unavailable')
   const existing = await existingDeal(order.reference)
   if (existing) return existing
   const contact = await upsertContact({ ...order, email: null })
@@ -267,7 +267,8 @@ export async function syncPaidCourse(order: import('../payload-types').CourseOrd
       dealname: `${order.reference} · International Trade · ${order.plan}`,
       description: [
         'Payment confirmed manually / 已确认付款',
-        `${order.amount} CNY`,
+        `Booked: ${order.amount} CNY`,
+        `Paid: ${order.paidAmount} CNY`,
         order.country,
         order.nationality,
         order.activity,

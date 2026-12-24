@@ -130,9 +130,9 @@ const offerStyles = `
 
 function offerBanner(lang: keyof typeof PAGES, upcoming: boolean) {
   const [heading, date, master, premium, currency, save] = {
-    ar: [upcoming ? 'أسعار الإطلاق تبدأ قريبًا' : 'عرض الإطلاق متاح الآن', upcoming ? 'يبدأ في 29 ديسمبر 2026 بتوقيت الصين' : 'ينتهي مع بداية 2 فبراير 2027 بتوقيت الصين', 'ماستر', 'بريميوم', 'يوان', 'وفّر'],
-    en: [upcoming ? 'Launch prices start soon' : 'Launch offer now live', upcoming ? 'Starts 29 December 2026 (China time)' : 'Ends at 00:00 on 2 February 2027 (China time)', 'Master', 'Premium', 'RMB', 'Save'],
-    zh: [upcoming ? '首发优惠即将开启' : '首发优惠进行中', upcoming ? '北京时间 2026 年 12 月 29 日开始' : '北京时间 2027 年 2 月 2 日零时结束', '大师版', '尊享版', '元', '立省'],
+    ar: [upcoming ? 'أسعار الإطلاق تبدأ قريبًا' : 'عرض الإطلاق متاح الآن', upcoming ? 'يبدأ في 24 ديسمبر 2026 بتوقيت الصين' : 'ينتهي مع بداية 24 يناير 2027 بتوقيت الصين', 'ماستر', 'بريميوم', 'يوان', 'وفّر'],
+    en: [upcoming ? 'Launch prices start soon' : 'Launch offer now live', upcoming ? 'Starts 24 December 2026 (China time)' : 'Ends at 00:00 on 24 January 2027 (China time)', 'Master', 'Premium', 'RMB', 'Save'],
+    zh: [upcoming ? '首发优惠即将开启' : '首发优惠进行中', upcoming ? '北京时间 2026 年 12 月 24 日开始' : '北京时间 2027 年 1 月 24 日零时结束', '大师版', '尊享版', '元', '立省'],
   }[lang] as [string, string, string, string, string, string]
   function plan(title: string, normal: number, offer: number) {
     return `<div class="offer-plan">

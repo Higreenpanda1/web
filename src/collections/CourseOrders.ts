@@ -11,7 +11,7 @@ export const CourseOrders: CollectionConfig = {
     group: 'الكورس',
     useAsTitle: 'reference',
     listSearchableFields: ['reference', 'name', 'whatsapp'],
-    defaultColumns: ['reference', 'name', 'country', 'plan', 'amount', 'paid', 'activated', 'syncStatus'],
+    defaultColumns: ['reference', 'name', 'country', 'plan', 'amount', 'paidAmount', 'paid', 'activated', 'syncStatus'],
   },
   access: { create: noone, read: isStaff, update: isAdmin, delete: noone },
   fields: [
@@ -23,6 +23,7 @@ export const CourseOrders: CollectionConfig = {
     { name: 'activity', label: 'النشاط', type: 'text', required: true, admin: { readOnly: true }, access: { update: () => false } },
     { name: 'plan', label: 'الباقة', type: 'text', required: true, admin: { readOnly: true }, access: { update: () => false } },
     { name: 'amount', label: 'السعر باليوان', type: 'number', required: true, admin: { readOnly: true }, access: { update: () => false } },
+    { name: 'paidAmount', label: 'المبلغ المستلم فعليًا باليوان', type: 'number', min: 0.01 },
     { name: 'paid', label: 'تأكيد استلام المبلغ وإرسال الطلب إلى HubSpot', type: 'checkbox', defaultValue: false },
     { name: 'activated', label: 'تم تفعيل الكورس على المنصة', type: 'checkbox', defaultValue: false },
     { name: 'dealId', label: 'HubSpot Deal ID', type: 'text', admin: { readOnly: true }, access: { update: () => false } },
@@ -33,6 +34,13 @@ export const CourseOrders: CollectionConfig = {
       async ({ data, originalDoc, operation }) => {
         if (operation !== 'update') return data
         const paid = data.paid ?? originalDoc.paid
+        data.amount = originalDoc.amount
+        const received = data.paidAmount === undefined ? originalDoc.paidAmount : data.paidAmount
+        if (originalDoc.paid && originalDoc.paidAmount != null && received !== originalDoc.paidAmount)
+          throw new Error('لا يمكن تغيير المبلغ بعد تأكيد الدفع')
+        if (paid && (!originalDoc.paid || !originalDoc.dealId || received != null) &&
+            (!Number.isFinite(received) || received <= 0 || Number(received.toFixed(2)) !== received))
+          throw new Error('أدخل المبلغ المستلم باليوان حتى منزلتين عشريتين قبل تأكيد الدفع')
         if (!paid && (data.activated ?? originalDoc.activated)) {
           throw new Error('يجب تأكيد الدفع قبل تسجيل التفعيل')
         }

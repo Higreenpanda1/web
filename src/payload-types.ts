@@ -2280,6 +2280,7 @@ export interface CourseOrder {
   activity: string;
   plan: string;
   amount: number;
+  paidAmount?: number | null;
   paid?: boolean | null;
   activated?: boolean | null;
   dealId?: string | null;

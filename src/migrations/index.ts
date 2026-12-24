@@ -1,3 +1,4 @@
+import * as coursePayment from './20261224_000000_course_payment'
 import * as courseOrders from './20261217_100000_course_orders'
 import * as migration_20261101_020000_add_shareholder_service from './20261101_020000_add_shareholder_service'
 import * as migration_20260920_072112_initial from './20260920_072112_initial'
@@ -99,4 +100,5 @@ export const migrations = [
     name: '20261101_030000_flexible_payments',
   },
   { up: courseOrders.up, down: courseOrders.down, name: '20261217_100000_course_orders' },
+  { up: coursePayment.up, down: coursePayment.down, name: '20261224_000000_course_payment' },
 ]
